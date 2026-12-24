@@ -832,6 +832,7 @@ local function wrap(g)
 			setImage(img, source)
 			return img
 		end,
+		AddFrame = function(_, h) return box(g.f, u2(1,0,0,h), "Element") end,
 		AddButton = function(_, n, cb) return button(g, n, cb or function() end) end,
 	}
 end
@@ -865,6 +866,8 @@ function Window:SetText(key, new_)
 end
 -- вызывать после создания всех элементов
 function Window:LoadAutoConfig() return loadConfig(autoName()) end
+function Window:AddFlag(id, get, set) return register(id, get, set) end
+function Window:IsOpen() return isOpen end
 function Window:Destroy() gui:Destroy() end
 return Window
 end
