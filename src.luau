@@ -1,6 +1,6 @@
 -- UI made by claude and @aqrip with love for user deadlink.cc
 -- HvH UI Library. загрузка через loadstring, см. manual.txt
-local Library = {}
+local Library = {Version = 3}
 
 -- Иконки Lucide: модуль deividcomsono/lucide-roblox-direct (сторонний код)
 local LUCIDE_URL = "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua"
@@ -30,7 +30,7 @@ local function applyIcon(img, name)
 	img.ImageRectSize, img.ImageRectOffset = Vector2.zero, Vector2.zero
 	if name:match("^rbx") then img.Image = name return end
 	local pack = getLucide()
-	local asset = pack and pack.GetAsset(name)
+	local asset = pack and pack.GetAsset(name:lower())
 	if not asset then img.Image = "" return end
 	img.Image = asset.Url
 	img.ImageRectSize, img.ImageRectOffset = asset.ImageRectSize, asset.ImageRectOffset
@@ -114,7 +114,7 @@ local function emit(id, v) Changed:Fire(id, v) end
 
 -- Окно
 local dim = new("Frame", {Size=u2(1,0,1,0), BackgroundColor3=Color3.new(), BackgroundTransparency=1, BorderSizePixel=0}, gui)
-local win = box(gui, u2(0,size.X,0,size.Y), "Background", {AnchorPoint=Vector2.new(.5,.5), Position=u2(.5,0,.5,0), Active=true}, "CanvasGroup")
+local win = box(gui, u2(0,size.X,0,size.Y), "Background", {AnchorPoint=Vector2.new(.5,.5), Position=u2(.5,0,.5,0), Active=true})
 paint(function() win.BackgroundTransparency = T.Transparency end)
 local scale = new("UIScale", {}, win)
 local function targetScale()
@@ -139,7 +139,7 @@ local side = box(win, u2(0,86,1,-2), "Background", {Position=u2(0,0,0,2)})
 paint(function() side.BackgroundTransparency = T.Transparency end)
 
 local header = new("Frame", {Size=u2(1,-86,0,30), Position=u2(0,86,0,2), BackgroundTransparency=1, Active=true}, win)
-local titleLabel = text(header, title, u2(1,-40,1,0), u2(0,12,0,0), "SubText")
+local titleLabel = text(header, title, u2(1,-40,1,0), u2(0,12,0,0), "Text")
 local function stroke_(parent, x, rotation, length)
 	local f = new("Frame", {AnchorPoint=Vector2.new(.5,.5), Position=u2(.5,x,.5,0), Size=u2(0,length,0,2),
 		Rotation=rotation, BorderSizePixel=0}, parent)
@@ -188,7 +188,7 @@ local function icon(parent, name, size, pos)
 	paint(function() img.ImageColor3 = T.Text end)
 	return img
 end
-icon(side, "Logo", u2(0,48,0,48), u2(.5,0,0,38))
+icon(side, "Logo", u2(0,40,0,40), u2(.5,0,0,38))
 
 -- Вкладки
 local pages, tabs, current, builtinCurrent = {}, {}, nil, false
@@ -210,7 +210,7 @@ local function addTab(name, image, builtin)
 	local b = new("TextButton", {Name=name, Text="", Size=u2(1,0,0,68), BorderSizePixel=0, AutoButtonColor=false,
 		LayoutOrder=builtin or nextOrder()}, holderTabs)
 	new("Frame", {Name="Marker", Size=u2(0,2,1,0), BorderSizePixel=0}, b)
-	icon(b, name, u2(0,40,0,40), u2(.5,0,.5,-6))
+	icon(b, name, u2(0,32,0,32), u2(.5,0,.5,-6))
 	local cap = text(b, name, u2(1,0,0,14), u2(0,0,1,-18), "SubText")
 	cap.TextXAlignment = Enum.TextXAlignment.Center
 	tabs[name] = b
@@ -226,7 +226,7 @@ local function addTab(name, image, builtin)
 	end
 	pages[name] = {frame=frame, cols=cols}
 	local ic = b:FindFirstChild(name.."Icon")
-	hover(b, ic, "Size", u2(0,48,0,48), u2(0,40,0,40))
+	hover(b, ic, "Size", u2(0,36,0,36), u2(0,32,0,32))
 	b.Activated:Connect(function()
 		if current == name then return end
 		current = name
@@ -280,8 +280,8 @@ local function button(g, name, cb)
 	b.Activated:Connect(function()
 		bg.BackgroundColor3 = T.Accent
 		tween(bg, {BackgroundColor3=T.Element})
-		cb()
-		toast(b.Text)
+		local ok, err = pcall(cb)
+		if ok then toast(b.Text) else warn(err) toast(tostring(err):sub(-40)) end
 	end)
 	return b
 end
@@ -599,7 +599,7 @@ if want("Configs") then
 	-- не пишем в painters: кнопки списка пересоздаются
 	local function refreshList()
 		for _, child in listFrame:GetChildren() do
-			if child:IsA("TextButton") then child:Destroy() end
+			if child:IsA("TextButton") or child:IsA("TextLabel") then child:Destroy() end
 		end
 		table.clear(items)
 		if not hasFiles then return end
@@ -614,6 +614,10 @@ if want("Configs") then
 			end
 		end
 		highlight()
+		if not next(items) then
+			new("TextLabel", {Text=L("No configs yet: type a name, press Create"), Size=u2(1,0,0,32), BackgroundTransparency=1,
+				TextColor3=T.SubText, Font=Enum.Font[T.Font], TextSize=11, TextWrapped=true, LayoutOrder=nextOrder()}, listFrame)
+		end
 	end
 	local function need()
 		if not hasFiles then toast("File API unavailable") return false end
@@ -665,10 +669,8 @@ local function setOpen(v)
 		win.Visible = true
 		scale.Scale = targetScale()*.92
 		tween(scale, {Scale=targetScale()})
-		tween(win, {GroupTransparency=0})
 	else
 		tween(scale, {Scale=targetScale()*.92})
-		tween(win, {GroupTransparency=1})
 		task.delay(T.AnimOn and T.AnimTime or 0, function() if not isOpen then win.Visible = false end end)
 	end
 	updateDim()
