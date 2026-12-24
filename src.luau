@@ -1,6 +1,6 @@
 -- UI made by claude and @aqrip with love for user deadlink.cc
 -- HvH UI Library. загрузка через loadstring, см. manual.txt
-local Library = {Version = 3}
+local Library = {Version = 4}
 
 -- Иконки Lucide: модуль deividcomsono/lucide-roblox-direct (сторонний код)
 local LUCIDE_URL = "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua"
@@ -79,6 +79,11 @@ local function nextOrder() order += 1 return order end
 local function tween(o, props)
 	TS:Create(o, TweenInfo.new(T.AnimOn and T.AnimTime or 0, Enum.EasingStyle[T.AnimStyle]), props):Play()
 end
+local function lum(c) return .3*c.R + .59*c.G + .11*c.B end
+local function readable(c)
+	if math.abs(lum(c)-lum(T.Panel)) >= .3 then return c end
+	return lum(T.Panel) > .5 and Color3.new() or Color3.new(1,1,1)
+end
 local function box(parent, size, key, props, class)
 	local f = new(class or "Frame", {Size=size, BorderSizePixel=0, LayoutOrder=nextOrder()}, parent)
 	for k, v in props or {} do f[k] = v end
@@ -90,7 +95,7 @@ local function text(parent, str, size, pos, key, class)
 	local l = new(class or "TextLabel", {Text=L(str), Size=size, Position=pos or u2(), BackgroundTransparency=1,
 		TextXAlignment=Enum.TextXAlignment.Left, TextTruncate=Enum.TextTruncate.AtEnd}, parent)
 	if str ~= "" then table.insert(labels, {l, str}) end
-	paint(function() l.TextColor3 = T[key or "Text"] l.Font = Enum.Font[T.Font] l.TextSize = T.TextSize end)
+	paint(function() l.TextColor3 = readable(T[key or "Text"]) l.Font = Enum.Font[T.Font] l.TextSize = T.TextSize end)
 	return l
 end
 local function list(parent, pad)
@@ -143,7 +148,7 @@ local titleLabel = text(header, title, u2(1,-40,1,0), u2(0,12,0,0), "Text")
 local function stroke_(parent, x, rotation, length)
 	local f = new("Frame", {AnchorPoint=Vector2.new(.5,.5), Position=u2(.5,x,.5,0), Size=u2(0,length,0,2),
 		Rotation=rotation, BorderSizePixel=0}, parent)
-	paint(function() f.BackgroundColor3 = T.Text end)
+	paint(function() f.BackgroundColor3 = readable(T.Text) end)
 	return f
 end
 local close = new("TextButton", {Text="", Size=u2(0,26,0,26), Position=u2(1,-32,0,2), BorderSizePixel=0,
@@ -185,7 +190,7 @@ local function icon(parent, name, size, pos)
 		BackgroundTransparency=1, ScaleType=Enum.ScaleType.Fit}, parent)
 	local id = ICONS[name]
 	applyIcon(img, (id and id ~= "") and id or name)
-	paint(function() img.ImageColor3 = T.Text end)
+	paint(function() img.ImageColor3 = readable(T.Text) end)
 	return img
 end
 icon(side, "Logo", u2(0,40,0,40), u2(.5,0,0,38))
@@ -290,16 +295,26 @@ end
 local binding, keybinds = nil, {}
 local function toggle(g, name, default, cb)
 	local id, state = g.id.."."..name, default or false
-	local r = row(g.f, 17)
-	local sq = box(r, u2(0,9,0,9), "Element", {Position=u2(0,0,0,4)})
+	local r = row(g.f, 20)
+	local sq = box(r, u2(0,26,0,14), "Element", {Position=u2(0,0,0,3)})
+	local knob = new("Frame", {Size=u2(0,10,0,10), Position=u2(0,2,0,2), BorderSizePixel=0}, sq)
+	new("UICorner", {CornerRadius=ud(1,0)}, knob)
+	local corner = sq:FindFirstChildOfClass("UICorner")
+	paint(function()
+		corner.CornerRadius = ud(1,0)
+		knob.Position = u2(0, state and 14 or 2, 0, 2)
+		knob.BackgroundColor3 = state and (lum(T.Accent) > .6 and rgb(25,25,30) or Color3.new(1,1,1)) or T.SubText
+	end)
 	local hit = text(r, "", u2(1,-42,1,0), nil, "Text", "TextButton")
-	local lbl = text(r, name, u2(1,-60,1,0), u2(0,18,0,0))
+	local lbl = text(r, name, u2(1,-60,1,0), u2(0,34,0,0))
 	local kb = text(r, "[-]", u2(0,42,1,0), u2(1,-42,0,0), "SubText", "TextButton")
 	kb.TextXAlignment = Enum.TextXAlignment.Right
 	paint(function() sq.BackgroundColor3 = state and T.Accent or T.Element end)
 	local function set(v)
 		state = v and true or false
 		tween(sq, {BackgroundColor3 = state and T.Accent or T.Element})
+		knob.BackgroundColor3 = state and (lum(T.Accent) > .6 and rgb(25,25,30) or Color3.new(1,1,1)) or T.SubText
+		tween(knob, {Position = u2(0, state and 14 or 2, 0, 2)})
 		emit(id, state)
 		if cb then cb(state) end
 	end
@@ -309,12 +324,9 @@ local function toggle(g, name, default, cb)
 		kb.Text = bind.key and "["..keyName.."]" or "[-]"
 	end
 	table.insert(keybinds, bind)
-	hover(hit, lbl, "Position", u2(0,23,0,0), u2(0,18,0,0))
-	hit.MouseButton1Down:Connect(function()
-		sq.Size = u2(0,13,0,13)
-		sq.Position = u2(0,-2,0,2)
-		tween(sq, {Size=u2(0,9,0,9), Position=u2(0,0,0,4)})
-	end)
+	hover(hit, lbl, "Position", u2(0,37,0,0), u2(0,34,0,0))
+	hit.MouseButton1Down:Connect(function() tween(knob, {Size=u2(0,13,0,10)}) end)
+	hit.MouseButton1Up:Connect(function() tween(knob, {Size=u2(0,10,0,10)}) end)
 	hit.Activated:Connect(bind.fire)
 	kb.Activated:Connect(function() binding = bind kb.Text = "[...]" end)
 	local api = register(id, function() return state end, set)
@@ -345,10 +357,14 @@ local function slider(g, name, min, max, default, suffix, cb, step, internal)
 	text(r, name, u2(1,0,0,16))
 	local bar = box(r, u2(1,-6,0,6), "Element", {Position=u2(0,0,0,20)})
 	local fill = box(bar, u2(0,0,1,0), "Accent")
+	local grip = new("Frame", {AnchorPoint=Vector2.new(.5,.5), Position=u2(1,0,.5,0), Size=u2(0,11,0,11), BorderSizePixel=0}, fill)
+	new("UICorner", {CornerRadius=ud(1,0)}, grip)
+	new("UIStroke", {Transparency=.6}, grip)
+	paint(function() grip.BackgroundColor3 = T.Accent end)
 	local val = text(bar, "", u2(0,50,0,14), nil, "Text")
 	val.TextXAlignment = Enum.TextXAlignment.Center
 	val.TextStrokeTransparency = .3
-	val.AnchorPoint = Vector2.new(.5,.3)
+	val.AnchorPoint = Vector2.new(.5,1)
 	local shown = default
 	local function render()
 		local a = (shown-min)/(max-min)
@@ -390,7 +406,7 @@ local function dropdown(g, name, options, default, multi, cb)
 	local function selected(o) if multi then return table.find(value, o) ~= nil end return value == o end
 	local function update()
 		head.Text = multi and (#value > 0 and table.concat(value, ", ") or "-") or L(value)
-		for o, b in items do b.TextColor3 = selected(o) and T.Accent or T.Text end
+		for o, b in items do b.TextColor3 = readable(selected(o) and T.Accent or T.Text) end
 	end
 	local function set(v)
 		value = multi and table.clone(v) or v
@@ -550,8 +566,9 @@ local function load(data)
 end
 local FOLDER = opts.ConfigFolder or "DeadLink"
 local AUTO = FOLDER.."/autoload.txt"
-local hasFiles = writefile and readfile and isfile and makefolder and isfolder and listfiles and delfile
-if hasFiles and not isfolder(FOLDER) then makefolder(FOLDER) end
+local hasFiles = writefile and readfile and isfile
+if hasFiles and makefolder then pcall(function() if not (isfolder and isfolder(FOLDER)) then makefolder(FOLDER) end end) end
+local INDEX = FOLDER.."/index.txt"
 
 local function path(n) return FOLDER.."/"..n..".json" end
 local function autoName() return hasFiles and isfile(AUTO) and readfile(AUTO) or "" end
@@ -579,14 +596,15 @@ if want("Configs") then
 	local nameBox = new("TextBox", {Text="", PlaceholderText=L("Config name"), ClearTextOnFocus=false,
 		BorderSizePixel=0, Size=u2(1,0,1,0), BackgroundTransparency=1}, box(cfg.f, u2(1,0,0,24), "Element"))
 	paint(function() nameBox.TextColor3 = T.Text nameBox.TextSize = T.TextSize nameBox.Font = Enum.Font[T.Font] end)
-	local listFrame = new("Frame", {Size=u2(1,0,0,0), AutomaticSize=Enum.AutomaticSize.Y,
+	local listFrame = new("Frame", {Size=u2(1,0,0,32),
 		BackgroundTransparency=1, LayoutOrder=nextOrder()}, cfg.f)
 	list(listFrame, 2)
 
 	local function highlight()
 		local auto = autoName()
 		for n, b in items do
-			b.TextColor3 = n == selected and T.Accent or T.Text
+			b.TextColor3 = readable(n == selected and T.Accent or T.Text)
+			b.BackgroundColor3 = T.Element
 			b.Text = "  "..n..(n == auto and "  (auto)" or "")
 		end
 	end
@@ -603,21 +621,34 @@ if want("Configs") then
 		end
 		table.clear(items)
 		if not hasFiles then return end
-		for _, file in listfiles(FOLDER) do
-			local n = file:match("([^/\\]+)%.json$")
-			if n then
-				local b = new("TextButton", {Size=u2(1,0,0,20), BorderSizePixel=0, BackgroundTransparency=.4,
-					TextXAlignment=Enum.TextXAlignment.Left, LayoutOrder=nextOrder(),
-					BackgroundColor3=T.Element, Font=Enum.Font[T.Font], TextSize=T.TextSize}, listFrame)
-				items[n] = b
-				b.Activated:Connect(function() select_(n) end)
-			end
+		local found = {}
+		if isfile(INDEX) then
+			for n in readfile(INDEX):gmatch("[^\r\n]+") do found[n] = true end
 		end
-		highlight()
-		if not next(items) then
+		if listfiles then
+			pcall(function()
+				for _, file in listfiles(FOLDER) do
+					local n = file:match("([^/\\]+)%.json$")
+					if n then found[n] = true end
+				end
+			end)
+		end
+		local names = {}
+		for n in found do if isfile(path(n)) then table.insert(names, n) end end
+		table.sort(names)
+		writefile(INDEX, table.concat(names, "\n"))
+		for _, n in names do
+			local b = new("TextButton", {Size=u2(1,0,0,22), BorderSizePixel=0, TextXAlignment=Enum.TextXAlignment.Left,
+				LayoutOrder=nextOrder(), BackgroundColor3=T.Element, Font=Enum.Font[T.Font], TextSize=T.TextSize}, listFrame)
+			items[n] = b
+			b.Activated:Connect(function() select_(n) end)
+		end
+		if #names == 0 then
 			new("TextLabel", {Text=L("No configs yet: type a name, press Create"), Size=u2(1,0,0,32), BackgroundTransparency=1,
-				TextColor3=T.SubText, Font=Enum.Font[T.Font], TextSize=11, TextWrapped=true, LayoutOrder=nextOrder()}, listFrame)
+				TextColor3=readable(T.SubText), Font=Enum.Font[T.Font], TextSize=11, TextWrapped=true}, listFrame)
 		end
+		listFrame.Size = u2(1,0,0, math.max(32, #names*24))
+		highlight()
 	end
 	local function need()
 		if not hasFiles then toast("File API unavailable") return false end
@@ -635,6 +666,7 @@ if want("Configs") then
 		end
 		if isfile(path(n)) then toast(L("Already exists")) return end
 		saveConfig(n)
+		writefile(INDEX, (isfile(INDEX) and readfile(INDEX).."\n" or "")..n)
 		nameBox.Text = ""
 		refreshList()
 		select_(n)
@@ -643,8 +675,8 @@ if want("Configs") then
 	button(actions, "Load", function() if need() and not loadConfig(selected) then toast(L("Invalid JSON")) end end)
 	button(actions, "Delete", function()
 		if not need() then return end
-		if autoName() == selected then delfile(AUTO) end
-		delfile(path(selected))
+		if autoName() == selected then writefile(AUTO, "") end
+		if delfile then delfile(path(selected)) else toast("delfile unavailable") end
 		refreshList()
 		select_("")
 	end)
@@ -654,7 +686,7 @@ if want("Configs") then
 		if on then
 			if need() then writefile(AUTO, selected) else autoToggle.Set(false) end
 		elseif selected ~= "" and autoName() == selected then
-			delfile(AUTO)
+			writefile(AUTO, "")
 		end
 		highlight()
 	end)
@@ -663,11 +695,13 @@ if want("Configs") then
 end
 
 -- Открытие / закрытие
+local goal = win.Position
 local function setOpen(v)
 	isOpen = v
 	if v then
 		win.Visible = true
-		scale.Scale = targetScale()*.92
+		scale.Scale = targetScale()*.94
+		win.Position = goal + UDim2.fromOffset(0, 26)
 		tween(scale, {Scale=targetScale()})
 	else
 		tween(scale, {Scale=targetScale()*.92})
@@ -682,7 +716,6 @@ mobile.Activated:Connect(function() setOpen(not isOpen) end)
 
 -- Ввод и перетаскивание (за боковую панель или пустое место окна)
 local moveStart, winStart
-local goal = win.Position
 for _, handle in {header, side} do
 	handle.InputBegan:Connect(function(i)
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
@@ -834,6 +867,7 @@ local function wrap(g)
 			setImage(img, source)
 			return img
 		end,
+		SetVisible = function(_, v) g.f.Visible = v end,
 		AddFrame = function(_, h) return box(g.f, u2(1,0,0,h), "Element") end,
 		AddButton = function(_, n, cb) return button(g, n, cb or function() end) end,
 	}
