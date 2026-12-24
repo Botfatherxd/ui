@@ -1,6 +1,6 @@
 -- UI made by claude and @aqrip with love for user deadlink.cc
 -- Вставь RAW-ссылку на src.luau
-local GITHUB_URL = ""
+local GITHUB_URL = "https://raw.githubusercontent.com/Botfatherxd/ui/refs/heads/main/src.luau"
 local Library = loadstring(game:HttpGet(GITHUB_URL))()
 
 Library:AddIcon("aim", "crosshair") -- свой алиас
